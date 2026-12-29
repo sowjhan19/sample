@@ -21,10 +21,12 @@ const LEVELS = [
     isTutorial: false,
     splitLanes: true,
     spillsEnabled: true,
-    timeLimit: 75,
+    timeLimit: 55,
+    comboMultiplier: 2,
+    timeBonusPerStreak: 6,
     stripTargets: [
-      { requiredTemp: 0.8, tolerance: 0.04 },
-      { requiredTemp: 0.26, tolerance: 0.04 }
+      { requiredTemp: 0.8, tolerance: 0.03 },
+      { requiredTemp: 0.26, tolerance: 0.03 }
     ],
     seals: [
       { x: 0.2, y: 0.35, metal: "gold" },

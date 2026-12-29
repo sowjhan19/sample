@@ -455,8 +455,10 @@ class Game {
           this.cleanPasses += 1;
           this.bestCleanStreak = Math.max(this.bestCleanStreak, this.cleanStreak);
           this.combo = Math.max(this.combo, this.cleanStreak + 1);
-          const streakBonus = 500 * this.cleanStreak;
-          const timeBonus = Math.min(30, 5 * this.cleanStreak);
+          const levelCfg = LEVELS[this.levelIndex];
+          const mult = levelCfg.comboMultiplier || 1;
+          const streakBonus = 500 * this.cleanStreak * mult;
+          const timeBonus = Math.min(30, (levelCfg.timeBonusPerStreak || 5) * this.cleanStreak);
           this.nextLevelTimeBonus = timeBonus;
           this.timeLeft += timeBonus;
           this.score += streakBonus;
