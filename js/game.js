@@ -124,7 +124,7 @@ class Game {
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    if (this.studio) this.studio.layout(this.width, this.height);
+    if (this.studio) this.studio.layout(this.width, this.height, LEVELS[this.levelIndex]);
 
     if (this.seals.length > 0 && LEVELS[this.levelIndex]) {
       const def = LEVELS[this.levelIndex];
