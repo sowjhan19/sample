@@ -275,6 +275,75 @@ class GameZone {
   }
 }
 
+class InkSpill {
+  constructor(options = {}) {
+    this.id = options.id || "spill";
+    this.x = options.x ?? 200;
+    this.y = options.y ?? 200;
+    this.vx = options.vx ?? 45;
+    this.vy = options.vy ?? 28;
+    this.radius = options.radius ?? 26;
+    this.phase = Math.random() * Math.PI * 2;
+  }
+
+  update(dt, width, height) {
+    const marginX = 64;
+    const marginY = 56;
+    this.phase += dt * 2.4;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Cycle smoothly across the parchment scroll
+    if (this.x < marginX - this.radius) this.x = width - marginX + this.radius;
+    else if (this.x > width - marginX + this.radius) this.x = marginX - this.radius;
+    if (this.y < marginY - this.radius) this.y = height - marginY + this.radius;
+    else if (this.y > height - marginY + this.radius) this.y = marginY - this.radius;
+  }
+
+  hits(px, py, pad = 12) {
+    return Math.hypot(px - this.x, py - this.y) <= this.radius + pad;
+  }
+
+  render(ctx) {
+    const wobble = Math.sin(this.phase) * 2.5;
+    const r = this.radius + wobble * 0.4;
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+
+    // Outer bleeding ink halo
+    ctx.fillStyle = "rgba(38, 28, 42, 0.28)";
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main blotting ink pool
+    ctx.fillStyle = "rgba(28, 22, 34, 0.88)";
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Small orbiting ink droplets
+    for (let i = 0; i < 3; i++) {
+      const ang = this.phase * 0.5 + (i * Math.PI * 2) / 3;
+      const dx = Math.cos(ang) * (r + 5);
+      const dy = Math.sin(ang) * (r + 5);
+      ctx.beginPath();
+      ctx.arc(dx, dy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle danger highlight
+    ctx.strokeStyle = "rgba(220, 95, 95, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
 class ParchmentStudio {
   constructor(width, height) {
     this.width = width;
@@ -282,6 +351,7 @@ class ParchmentStudio {
     this.strips = [];
     this.latches = [];
     this.zones = [];
+    this.spills = [];
     this.layout(width, height);
   }
 
@@ -337,6 +407,12 @@ class ParchmentStudio {
       })
     ];
     this.latches = this.strips.map((s) => new CircuitLatch(s));
+
+    this.spills = [
+      new InkSpill({ id: "spill-1", x: width * 0.52, y: height * 0.25, vx: 52, vy: 22, radius: 24 }),
+      new InkSpill({ id: "spill-2", x: width * 0.62, y: height * 0.75, vx: -46, vy: -30, radius: 26 }),
+      new InkSpill({ id: "spill-3", x: width * 0.28, y: height * 0.5, vx: 36, vy: -42, radius: 22 })
+    ];
   }
 
   update(dt, px, py) {
@@ -356,6 +432,9 @@ class ParchmentStudio {
     }
     for (const latch of this.latches) {
       latch.update(dt);
+    }
+    for (const spill of this.spills) {
+      spill.update(dt, this.width, this.height);
     }
   }
 
@@ -419,10 +498,11 @@ class ParchmentStudio {
     this._drawRoller(ctx, px - 10, py - 8, 20, ph + 16);
     this._drawRoller(ctx, px + pw - 10, py - 8, 20, ph + 16);
 
-    // Render interactive game areas, thermal strip circuits & circuit latches
+    // Render interactive game areas, thermal strip circuits, circuit latches & ink spills
     this.zones.forEach((z) => z.render(ctx));
     this.strips.forEach((s, i) => s.render(ctx, i === selectedIndex));
     this.latches.forEach((l) => l.render(ctx));
+    this.spills.forEach((sp) => sp.render(ctx));
   }
 
   _drawRoller(ctx, x, y, w, h) {
