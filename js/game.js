@@ -422,7 +422,13 @@ class Game {
           this.cleanPass
             ? `CLEAN PASS x${this.cleanStreak} — ${LEVELS[this.levelIndex].name}`
             : LEVELS[this.levelIndex].name,
-          this.score
+          this.score,
+          {
+            streak: this.cleanStreak,
+            bestStreak: this.bestCleanStreak,
+            cleanPasses: this.cleanPasses,
+            totalPasses: this.totalPasses
+          }
         );
       }
 

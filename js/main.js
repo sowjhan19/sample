@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const inkBar = document.getElementById("ink-bar");
   const levelTitle = document.getElementById("level-title");
   const levelScore = document.getElementById("level-score");
+  const levelStats = document.getElementById("level-stats");
 
   const ui = {
     showHUD() {
@@ -25,9 +26,12 @@ document.addEventListener("DOMContentLoaded", () => {
       levelScreen.classList.add("hidden");
       hud.classList.remove("hidden");
     },
-    showLevelComplete(name, score) {
+    showLevelComplete(name, score, stats = null) {
       levelTitle.textContent = name;
       levelScore.textContent = score;
+      if (levelStats && stats) {
+        levelStats.textContent = `Streak: ${stats.streak} (Best: ${stats.bestStreak})  •  Clean Passes: ${stats.cleanPasses}/${stats.totalPasses}`;
+      }
       levelScreen.classList.remove("hidden");
     },
     update(game) {
