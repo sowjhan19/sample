@@ -21,6 +21,49 @@ class Game {
     this.particles = [];
     this.popups = [];
     this.lastTime = 0;
+    this.keys = new Set();
+
+    // Custom JS variables rendered live on the single-screen canvas
+    this.sceneVars = {
+      sceneTitle: "SINGLE-SCREEN CANVAS",
+      playerSpeed: 290,
+      collisionMode: "circle", // "circle" | "aabb"
+      showHitboxes: true,
+      showTelemetry: true,
+      collisions: 0,
+      lastHit: "none",
+      fps: 60
+    };
+
+    // Player brush-nib sprite with custom procedural rendering
+    this.playerSprite = new Sprite({
+      id: "nib",
+      x: this.width * 0.16,
+      y: this.height * 0.5,
+      width: 36,
+      height: 36,
+      radius: 18,
+      metal: this.brush.metal,
+      drawFn: (ctx, s) => {
+        const palette = CONFIG.METALS[this.brush.metal];
+        ctx.fillStyle = s.colliding ? "#ffffff" : palette.light;
+        ctx.strokeStyle = palette.dark;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(13, 6);
+        ctx.lineTo(0, 18);
+        ctx.lineTo(-13, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#18171c";
+        ctx.beginPath();
+        ctx.arc(0, 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
 
     this.input = new InputHandler(canvas, {
       onStrokeStart: (x, y) => this._handleStrokeStart(x, y),
@@ -29,6 +72,20 @@ class Game {
       onToggleMetal: () => this.toggleMetal(),
       onResetLevel: () => this.loadLevel(this.levelIndex)
     });
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      this.keys.add(k);
+      if (k === "h") {
+        this.sceneVars.showHitboxes = !this.sceneVars.showHitboxes;
+      } else if (k === "c") {
+        this.sceneVars.collisionMode =
+          this.sceneVars.collisionMode === "circle" ? "aabb" : "circle";
+      } else if (k === "t") {
+        this.sceneVars.showTelemetry = !this.sceneVars.showTelemetry;
+      }
+    });
+    window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()));
 
     this.resize();
     window.addEventListener("resize", () => this.resize());
@@ -79,7 +136,26 @@ class Game {
     this.brush.clear();
     this.particles = [];
     this.popups = [];
+    this.sceneVars.collisions = 0;
+    this.sceneVars.lastHit = "none";
+    this.playerSprite.x = this.width * 0.16;
+    this.playerSprite.y = this.height * 0.5;
+    this.playerSprite.colliding = false;
     this.seals = def.seals.map((s) => new Seal(s.x * this.width, s.y * this.height, s.metal));
+    this.sealSprites = def.seals.map(
+      (s, i) =>
+        new Sprite({
+          id: `seal-${i + 1}`,
+          x: s.x * this.width,
+          y: s.y * this.height,
+          vx: (i % 2 === 0 ? 1 : -1) * (24 + i * 6),
+          vy: (i % 2 === 0 ? -1 : 1) * (18 + i * 4),
+          width: CONFIG.GAME.sealRadius * 2,
+          height: CONFIG.GAME.sealRadius * 2,
+          radius: CONFIG.GAME.sealRadius,
+          metal: s.metal
+        })
+    );
     this.ui.update(this);
   }
 
@@ -93,12 +169,16 @@ class Game {
   _handleStrokeStart(x, y) {
     if (this.state !== "playing") return;
     this.sound.unlock();
+    this.playerSprite.x = x;
+    this.playerSprite.y = y;
     this.brush.startStroke(x, y);
     this._checkCollisions(x, y);
   }
 
   _handleStrokeMove(x, y) {
     if (this.state !== "playing") return;
+    this.playerSprite.x = x;
+    this.playerSprite.y = y;
     this.brush.addPoint(x, y);
     this._checkCollisions(x, y);
   }
@@ -140,8 +220,48 @@ class Game {
   }
 
   update(dt) {
+    this.sceneVars.fps = Math.round(1 / Math.max(0.001, dt));
     this.brush.update(dt, this.input.isDrawing);
-    this.seals.forEach((s) => s.update(dt));
+
+    // Keyboard movement for the player nib sprite
+    if (this.state === "playing") {
+      let mx = 0;
+      let my = 0;
+      if (this.keys.has("arrowleft") || this.keys.has("a")) mx -= 1;
+      if (this.keys.has("arrowright") || this.keys.has("d")) mx += 1;
+      if (this.keys.has("arrowup") || this.keys.has("w")) my -= 1;
+      if (this.keys.has("arrowdown") || this.keys.has("s")) my += 1;
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        this.playerSprite.vx = (mx / len) * this.sceneVars.playerSpeed;
+        this.playerSprite.vy = (my / len) * this.sceneVars.playerSpeed;
+        this.playerSprite.update(dt, { width: this.width, height: this.height });
+        this.brush.addPoint(this.playerSprite.x, this.playerSprite.y);
+      } else {
+        this.playerSprite.vx = 0;
+        this.playerSprite.vy = 0;
+      }
+    }
+
+    // Update moving seal sprites & evaluate sprite-to-sprite collisions
+    this.playerSprite.colliding = false;
+    const mode = this.sceneVars.collisionMode;
+    this.seals.forEach((seal, i) => {
+      seal.update(dt);
+      const sp = this.sealSprites?.[i];
+      if (!sp || seal.completed) return;
+      sp.update(dt, { width: this.width, height: this.height });
+      seal.x = sp.x;
+      seal.y = sp.y;
+      sp.colliding = this.playerSprite.intersects(sp, mode);
+      if (sp.colliding) {
+        this.playerSprite.colliding = true;
+        this.sceneVars.collisions += 1;
+        this.sceneVars.lastHit = `${sp.id} (${sp.metal})`;
+        this._checkCollisions(this.playerSprite.x, this.playerSprite.y);
+      }
+    });
+
     this.particles = this.particles.filter((p) => p.update(dt));
     this.popups = this.popups.filter((p) => p.update(dt));
 
@@ -201,13 +321,54 @@ class Game {
     ctx.restore();
   }
 
+  renderCustomVars() {
+    if (!this.sceneVars.showTelemetry) return;
+    const ctx = this.ctx;
+    const lines = [
+      `SCENE: ${this.sceneVars.sceneTitle}`,
+      `MODE: ${this.sceneVars.collisionMode.toUpperCase()}  [C]`,
+      `HITBOX: ${this.sceneVars.showHitboxes ? "ON" : "OFF"}  [H]`,
+      `METAL: ${this.brush.metal.toUpperCase()}  [SPACE]`,
+      `NIB: (${Math.round(this.playerSprite.x)}, ${Math.round(this.playerSprite.y)})`,
+      `COLLISIONS: ${this.sceneVars.collisions}`,
+      `LAST HIT: ${this.sceneVars.lastHit}`,
+      `FPS: ${this.sceneVars.fps}`
+    ];
+
+    const x = 20;
+    const y = this.height - lines.length * 18 - 22;
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 12, 16, 0.72)";
+    ctx.strokeStyle = "rgba(212, 175, 55, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.fillRect(x - 10, y - 16, 250, lines.length * 18 + 18);
+    ctx.strokeRect(x - 10, y - 16, 250, lines.length * 18 + 18);
+
+    ctx.font = "12px Consolas, monospace";
+    ctx.fillStyle = "#e8e4da";
+    lines.forEach((line, i) => {
+      ctx.fillText(line, x, y + i * 18);
+    });
+    ctx.restore();
+  }
+
   render() {
     this.renderBackground();
     this.renderGuideLine();
-    this.seals.forEach((s) => s.render(this.ctx, this.brush.metal));
+    this.seals.forEach((s, i) => {
+      s.render(this.ctx, this.brush.metal);
+      const sp = this.sealSprites?.[i];
+      if (sp && !s.completed && this.sceneVars.showHitboxes) {
+        sp.visible = false;
+        sp.render(this.ctx, true, this.sceneVars.collisionMode);
+        sp.visible = true;
+      }
+    });
     this.brush.render(this.ctx);
+    this.playerSprite.render(this.ctx, this.sceneVars.showHitboxes, this.sceneVars.collisionMode);
     this.particles.forEach((p) => p.render(this.ctx));
     this.popups.forEach((p) => p.render(this.ctx));
+    this.renderCustomVars();
   }
 
   loop(timestamp) {
