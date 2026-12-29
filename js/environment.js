@@ -166,6 +166,61 @@ class ThermalStrip {
   }
 }
 
+class CircuitLatch {
+  constructor(strip) {
+    this.id = `latch-${strip.id.replace("strip-", "")}`;
+    this.strip = strip;
+    this.active = false;
+    this.armAngle = 0.55; // radians (open = angled, latched = flat/closed)
+  }
+
+  update(dt) {
+    // Latch activates strictly when its corresponding thermal strip hits the exact threshold
+    this.active = this.strip.closed === true;
+    const targetAngle = this.active ? 0 : 0.55;
+    this.armAngle += (targetAngle - this.armAngle) * Math.min(1, dt * 10);
+  }
+
+  render(ctx) {
+    const reqBend = (this.strip.requiredTemp - 0.5) * 2 * this.strip.bendMax;
+    const x = this.strip.x + this.strip.length + 46;
+    const y = this.strip.y - reqBend;
+
+    ctx.save();
+    // Housing box
+    ctx.fillStyle = this.active ? "#2d3b2d" : "#3a2d24";
+    ctx.strokeStyle = this.active ? "#ffd166" : "#6e5642";
+    ctx.lineWidth = 2;
+    ctx.fillRect(x, y - 16, 68, 32);
+    ctx.strokeRect(x, y - 16, 68, 32);
+
+    // Status LED
+    ctx.beginPath();
+    ctx.arc(x + 14, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = this.active ? "#4ade80" : "#ef4444";
+    ctx.fill();
+
+    // Mechanical latch arm
+    ctx.save();
+    ctx.translate(x + 26, y);
+    ctx.rotate(-this.armAngle);
+    ctx.strokeStyle = this.active ? "#ffd166" : "#b8a898";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(28, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    // Contact label
+    ctx.font = "bold 9px Consolas, monospace";
+    ctx.fillStyle = this.active ? "#bbf7d0" : "#d6c7b7";
+    ctx.textAlign = "center";
+    ctx.fillText(this.active ? "LATCHED" : "OPEN", x + 34, y + 26);
+    ctx.restore();
+  }
+}
+
 class GameZone {
   constructor(options = {}) {
     this.id = options.id || "zone";
@@ -225,6 +280,7 @@ class ParchmentStudio {
     this.width = width;
     this.height = height;
     this.strips = [];
+    this.latches = [];
     this.zones = [];
     this.layout(width, height);
   }
@@ -280,6 +336,7 @@ class ParchmentStudio {
         tolerance: 0.04
       })
     ];
+    this.latches = this.strips.map((s) => new CircuitLatch(s));
   }
 
   update(dt, px, py) {
@@ -297,10 +354,13 @@ class ParchmentStudio {
       if (cooling) strip.targetTemp = Math.max(0, strip.targetTemp - dt * 1.1);
       strip.update(dt);
     }
+    for (const latch of this.latches) {
+      latch.update(dt);
+    }
   }
 
   getClosedCount() {
-    return this.strips.filter((s) => s.closed).length;
+    return this.latches.filter((l) => l.active).length;
   }
 
   render(ctx, selectedIndex = 0) {
@@ -359,9 +419,10 @@ class ParchmentStudio {
     this._drawRoller(ctx, px - 10, py - 8, 20, ph + 16);
     this._drawRoller(ctx, px + pw - 10, py - 8, 20, ph + 16);
 
-    // Render interactive game areas & thermal strip circuits
+    // Render interactive game areas, thermal strip circuits & circuit latches
     this.zones.forEach((z) => z.render(ctx));
     this.strips.forEach((s, i) => s.render(ctx, i === selectedIndex));
+    this.latches.forEach((l) => l.render(ctx));
   }
 
   _drawRoller(ctx, x, y, w, h) {
