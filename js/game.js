@@ -19,6 +19,10 @@ class Game {
     this.combo = 1;
     this.timeLeft = 60;
 
+    // Centralized custom game state variable
+    this.gameState = createGameState(LEVELS.length);
+    window.GAME_STATE = this.gameState;
+
     this.seals = [];
     this.particles = [];
     this.popups = [];
@@ -278,14 +282,52 @@ class Game {
       if (this.timeLeft <= 0) {
         this.loadLevel(this.levelIndex);
       }
-      this.ui.updateInk(this.brush.ink, this.brush.metal);
+
+      // Sync centralized gameState variable
+      const gs = this.gameState;
+      gs.player.x = this.playerSprite.x;
+      gs.player.y = this.playerSprite.y;
+      gs.player.metal = this.brush.metal;
+      gs.player.ink = this.brush.ink;
+      gs.player.isDrawing = this.input.isDrawing;
+      gs.player.speed = this.sceneVars.playerSpeed;
+
+      gs.countdown.remaining = this.timeLeft;
+      gs.countdown.paused = false;
+
       const total = this.studio ? this.studio.strips.length : 0;
       const closed = this.studio ? this.studio.getClosedCount() : 0;
       const avgHeat =
         this.studio && total > 0
-          ? this.studio.strips.reduce((sum, s) => sum + s.temperature, 0) / total
-          : 0.5;
-      this.ui.updateLiveHUD(this.timeLeft, avgHeat * 100, closed, total);
+          ? (this.studio.strips.reduce((sum, s) => sum + s.temperature, 0) / total) * 100
+          : 50;
+
+      gs.thermalStrips.totalCount = total;
+      gs.thermalStrips.closedCount = closed;
+      gs.thermalStrips.latched = total > 0 && closed === total;
+      gs.thermalStrips.items = this.studio
+        ? this.studio.strips.map((s) => ({
+            id: s.id,
+            temp: Math.round(s.temperature * 100),
+            closed: s.closed
+          }))
+        : [];
+
+      gs.heat.current = Math.round(avgHeat);
+      gs.heat.isOverheated = avgHeat >= gs.heat.overheatThreshold;
+
+      gs.combo.count = this.combo;
+      gs.combo.maxCombo = Math.max(gs.combo.maxCombo, this.combo);
+      gs.obstacles.hits = this.sceneVars.collisions;
+
+      gs.level.index = this.levelIndex;
+      gs.level.number = this.levelIndex + 1;
+      gs.level.name = LEVELS[this.levelIndex]?.name || "";
+      gs.level.status = this.state;
+      gs.level.score = this.score;
+
+      this.ui.updateInk(this.brush.ink, this.brush.metal);
+      this.ui.updateLiveHUD(this.timeLeft, avgHeat, closed, total);
     }
   }
 
