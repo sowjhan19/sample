@@ -35,6 +35,12 @@ class ThermalStrip {
     this.temperature = this.targetTemp;
   }
 
+  applyInkStrike(metal, strength = 0.08) {
+    const delta = metal === "gold" ? strength : -strength;
+    this.targetTemp = Math.max(0, Math.min(1, this.targetTemp + delta));
+    this.temperature += (this.targetTemp - this.temperature) * 0.45;
+  }
+
   hitTest(px, py) {
     const tip = this.getTip();
     if (Math.hypot(px - tip.x, py - tip.y) <= 28) return true;

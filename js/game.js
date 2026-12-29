@@ -211,7 +211,21 @@ class Game {
     }
     this.playerSprite.x = x;
     this.playerSprite.y = y;
-    this.brush.addPoint(x, y);
+    const dist = this.brush.addPoint(x, y);
+
+    // Ink Strike bi-metallic mechanism: painting across a strip bends it by metal type
+    if (dist > 0 && this.studio) {
+      const metal = this.brush.metal;
+      for (const strip of this.studio.strips) {
+        if (strip.hitTest(x, y)) {
+          strip.applyInkStrike(metal, 0.06);
+          if (Math.random() < 0.35) {
+            this.particles.push(new SparkParticle(x, y, metal));
+          }
+        }
+      }
+    }
+
     this._checkCollisions(x, y);
   }
 
