@@ -154,6 +154,52 @@ body {
   background: linear-gradient(90deg, var(--silver-dark), var(--silver-light));
 }
 
+.bar-fill.heat {
+  background: linear-gradient(90deg, #3b82f6, #f59e0b, #ef4444);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(17, 17, 20, 0.85);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-main);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-pill.open {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.status-pill.open .status-dot {
+  background: #ef4444;
+}
+
+.status-pill.latched {
+  border-color: rgba(246, 220, 141, 0.85);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+}
+
+.status-pill.latched .status-dot {
+  background: #f6dc8d;
+}
+
+.value.warning {
+  color: #f87171;
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

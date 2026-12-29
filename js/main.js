@@ -8,6 +8,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const scoreEl = document.getElementById("score-value");
   const comboEl = document.getElementById("combo-value");
   const levelEl = document.getElementById("level-value");
+  const timerEl = document.getElementById("timer-value");
+  const heatEl = document.getElementById("heat-value");
+  const heatBar = document.getElementById("heat-bar");
+  const latchBadge = document.getElementById("latch-badge");
+  const latchValue = document.getElementById("latch-value");
   const metalToggle = document.getElementById("metal-toggle");
   const metalLabel = document.getElementById("metal-label");
   const inkBar = document.getElementById("ink-bar");
@@ -40,6 +45,20 @@ document.addEventListener("DOMContentLoaded", () => {
       inkBar.style.width = `${Math.max(0, Math.min(100, ink))}%`;
       inkBar.classList.toggle("gold", metal === "gold");
       inkBar.classList.toggle("silver", metal === "silver");
+    },
+    updateLiveHUD(timeLeft, heatPct, closed, total) {
+      const secs = Math.ceil(timeLeft);
+      timerEl.textContent = `${secs}s`;
+      timerEl.classList.toggle("warning", secs <= 10);
+
+      const clampedHeat = Math.max(0, Math.min(100, heatPct));
+      heatEl.textContent = `${Math.round(clampedHeat)}°`;
+      heatBar.style.width = `${clampedHeat}%`;
+
+      const isLatched = total > 0 && closed === total;
+      latchBadge.classList.toggle("latched", isLatched);
+      latchBadge.classList.toggle("open", !isLatched);
+      latchValue.textContent = isLatched ? `LATCHED ${closed}/${total}` : `OPEN ${closed}/${total}`;
     }
   };
 

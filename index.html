@@ -14,20 +14,28 @@
     <header id="hud" class="hud hidden">
       <div class="hud-group">
         <div class="hud-item">
-          <span class="label">SCORE</span>
-          <span id="score-value" class="value">0</span>
+          <span class="label">LEVEL</span>
+          <span id="level-value" class="value">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="label">TIME</span>
+          <span id="timer-value" class="value">60s</span>
         </div>
         <div class="hud-item">
           <span class="label">COMBO</span>
           <span id="combo-value" class="value">x1</span>
         </div>
         <div class="hud-item">
-          <span class="label">LEVEL</span>
-          <span id="level-value" class="value">1</span>
+          <span class="label">SCORE</span>
+          <span id="score-value" class="value">0</span>
         </div>
       </div>
 
       <div class="hud-group center">
+        <div id="latch-badge" class="status-pill open">
+          <span class="status-dot"></span>
+          <span id="latch-value">OPEN 0/2</span>
+        </div>
         <button id="metal-toggle" class="metal-pill gold" title="Switch Metal (Space / Right-Click)">
           <span class="metal-dot"></span>
           <span id="metal-label">GOLD</span>
@@ -35,6 +43,12 @@
       </div>
 
       <div class="hud-group right">
+        <div class="hud-item">
+          <span class="label">HEAT <span id="heat-value">50°</span></span>
+          <div class="bar-track">
+            <div id="heat-bar" class="bar-fill heat"></div>
+          </div>
+        </div>
         <div class="hud-item">
           <span class="label">INK</span>
           <div class="bar-track">

@@ -17,6 +17,7 @@ class Game {
     this.levelIndex = 0;
     this.score = 0;
     this.combo = 1;
+    this.timeLeft = 60;
 
     this.seals = [];
     this.particles = [];
@@ -138,6 +139,7 @@ class Game {
     this.brush.clear();
     this.particles = [];
     this.popups = [];
+    this.timeLeft = 60;
     this.sceneVars.collisions = 0;
     this.sceneVars.lastHit = "none";
     this.playerSprite.x = this.width * 0.16;
@@ -272,7 +274,18 @@ class Game {
     this.popups = this.popups.filter((p) => p.update(dt));
 
     if (this.state === "playing") {
+      this.timeLeft = Math.max(0, this.timeLeft - dt);
+      if (this.timeLeft <= 0) {
+        this.loadLevel(this.levelIndex);
+      }
       this.ui.updateInk(this.brush.ink, this.brush.metal);
+      const total = this.studio ? this.studio.strips.length : 0;
+      const closed = this.studio ? this.studio.getClosedCount() : 0;
+      const avgHeat =
+        this.studio && total > 0
+          ? this.studio.strips.reduce((sum, s) => sum + s.temperature, 0) / total
+          : 0.5;
+      this.ui.updateLiveHUD(this.timeLeft, avgHeat * 100, closed, total);
     }
   }
 
