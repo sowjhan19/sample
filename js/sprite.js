@@ -54,6 +54,21 @@ class Sprite {
     return mode === "aabb" ? this.intersectsAABB(other) : this.intersectsCircle(other);
   }
 
+  resolveCircleBlock(cx, cy, radius) {
+    const dx = this.x - cx;
+    const dy = this.y - cy;
+    const dist = Math.hypot(dx, dy);
+    const minDist = this.radius * this.scale + radius;
+    if (dist < minDist) {
+      const nx = dist > 0.0001 ? dx / dist : 1;
+      const ny = dist > 0.0001 ? dy / dist : 0;
+      this.x = cx + nx * minDist;
+      this.y = cy + ny * minDist;
+      return true;
+    }
+    return false;
+  }
+
   update(dt, bounds) {
     this.x += this.vx * dt;
     this.y += this.vy * dt;

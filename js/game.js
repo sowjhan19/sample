@@ -293,12 +293,13 @@ class Game {
       this.studio.update(dt, this.playerSprite.x, this.playerSprite.y);
       this.sceneVars.circuitsClosed = `${this.studio.getClosedCount()}/${this.studio.strips.length}`;
 
-      // Blotting ink spill obstacle collision
-      if (this.gameState.obstacles.cooldown > 0) {
-        this.gameState.obstacles.cooldown -= dt;
-      } else if (this.state === "playing") {
-        for (const spill of this.studio.spills) {
-          if (spill.hits(this.playerSprite.x, this.playerSprite.y, 10)) {
+      // Blotting ink spill sprite collision detection & physical route blocking
+      let blockedBySpill = false;
+      for (const spill of this.studio.spills) {
+        if (this.playerSprite.resolveCircleBlock(spill.x, spill.y, spill.radius)) {
+          blockedBySpill = true;
+          this.playerSprite.colliding = true;
+          if (this.gameState.obstacles.cooldown <= 0 && this.state === "playing") {
             this.gameState.obstacles.cooldown = 0.8;
             this.gameState.obstacles.hits += 1;
             this.levelErrors += 1;
@@ -306,17 +307,20 @@ class Game {
             this.brush.ink = Math.max(0, this.brush.ink - 18);
             this.sound.playMismatch();
             this.popups.push(
-              new FloatingText(this.playerSprite.x, this.playerSprite.y - 20, "BLOTTED!", "#e06c75")
+              new FloatingText(this.playerSprite.x, this.playerSprite.y - 20, "BLOCKED!", "#e06c75")
             );
             this.ui.update(this);
-            break;
           }
         }
+      }
+      if (this.gameState.obstacles.cooldown > 0) {
+        this.gameState.obstacles.cooldown -= dt;
       }
       this.gameState.obstacles.list = this.studio.spills.map((sp) => ({
         id: sp.id,
         x: Math.round(sp.x),
-        y: Math.round(sp.y)
+        y: Math.round(sp.y),
+        blocking: blockedBySpill
       }));
     }
 
