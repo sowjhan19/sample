@@ -24,6 +24,7 @@ class Game {
     this.bestCleanStreak = 0;
     this.cleanPasses = 0;
     this.totalPasses = 0;
+    this.nextLevelTimeBonus = 0;
 
     // Centralized custom game state variable
     this.gameState = createGameState(LEVELS.length);
@@ -160,7 +161,9 @@ class Game {
     this.brush.clear();
     this.particles = [];
     this.popups = [];
-    this.timeLeft = 60;
+    this.timeLeft = 60 + this.nextLevelTimeBonus;
+    this.gameState.countdown.duration = this.timeLeft;
+    this.nextLevelTimeBonus = 0;
     this.levelErrors = 0;
     this.cleanPass = false;
     this.sceneVars.collisions = 0;
@@ -403,17 +406,21 @@ class Game {
           this.bestCleanStreak = Math.max(this.bestCleanStreak, this.cleanStreak);
           this.combo = Math.max(this.combo, this.cleanStreak + 1);
           const streakBonus = 500 * this.cleanStreak;
+          const timeBonus = Math.min(30, 5 * this.cleanStreak);
+          this.nextLevelTimeBonus = timeBonus;
+          this.timeLeft += timeBonus;
           this.score += streakBonus;
           this.popups.push(
             new FloatingText(
               this.width * 0.5,
               this.height * 0.42,
-              `CLEAN PASS x${this.cleanStreak}! +${streakBonus}`,
+              `CLEAN PASS x${this.cleanStreak}! +${streakBonus}  +${timeBonus}s`,
               "#ffd166"
             )
           );
         } else {
           this.cleanStreak = 0;
+          this.nextLevelTimeBonus = 0;
           this.combo = 1;
         }
         this.state = "level_complete";
