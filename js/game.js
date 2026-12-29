@@ -28,6 +28,8 @@ class Game {
     this.popups = [];
     this.lastTime = 0;
     this.keys = new Set();
+    this.selectedStripIndex = 0;
+    this.draggingStrip = null;
 
     // Custom JS variables rendered live on the single-screen canvas
     this.sceneVars = {
@@ -74,7 +76,9 @@ class Game {
     this.input = new InputHandler(canvas, {
       onStrokeStart: (x, y) => this._handleStrokeStart(x, y),
       onStrokeMove: (x, y) => this._handleStrokeMove(x, y),
-      onStrokeEnd: () => {},
+      onStrokeEnd: () => {
+        this.draggingStrip = null;
+      },
       onToggleMetal: () => this.toggleMetal(),
       onResetLevel: () => this.loadLevel(this.levelIndex)
     });
@@ -89,6 +93,13 @@ class Game {
           this.sceneVars.collisionMode === "circle" ? "aabb" : "circle";
       } else if (k === "t") {
         this.sceneVars.showTelemetry = !this.sceneVars.showTelemetry;
+      } else if (k === "1") {
+        this.selectedStripIndex = 0;
+      } else if (k === "2" && this.studio?.strips.length > 1) {
+        this.selectedStripIndex = 1;
+      } else if (k === "tab" && this.studio?.strips.length) {
+        e.preventDefault();
+        this.selectedStripIndex = (this.selectedStripIndex + 1) % this.studio.strips.length;
       }
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()));
@@ -177,6 +188,15 @@ class Game {
   _handleStrokeStart(x, y) {
     if (this.state !== "playing") return;
     this.sound.unlock();
+    if (this.studio) {
+      const hitIdx = this.studio.strips.findIndex((s) => s.hitTest(x, y));
+      if (hitIdx !== -1) {
+        this.selectedStripIndex = hitIdx;
+        this.draggingStrip = this.studio.strips[hitIdx];
+        this.draggingStrip.setTempFromY(y);
+        return;
+      }
+    }
     this.playerSprite.x = x;
     this.playerSprite.y = y;
     this.brush.startStroke(x, y);
@@ -185,6 +205,10 @@ class Game {
 
   _handleStrokeMove(x, y) {
     if (this.state !== "playing") return;
+    if (this.draggingStrip) {
+      this.draggingStrip.setTempFromY(y);
+      return;
+    }
     this.playerSprite.x = x;
     this.playerSprite.y = y;
     this.brush.addPoint(x, y);
@@ -231,6 +255,15 @@ class Game {
     this.sceneVars.fps = Math.round(1 / Math.max(0.001, dt));
     this.brush.update(dt, this.input.isDrawing);
     if (this.studio) {
+      const selected = this.studio.strips[this.selectedStripIndex];
+      if (selected && this.state === "playing") {
+        if (this.keys.has("q")) {
+          selected.targetTemp = Math.max(0, selected.targetTemp - dt * 1.4);
+        }
+        if (this.keys.has("e")) {
+          selected.targetTemp = Math.min(1, selected.targetTemp + dt * 1.4);
+        }
+      }
       this.studio.update(dt, this.playerSprite.x, this.playerSprite.y);
       this.sceneVars.circuitsClosed = `${this.studio.getClosedCount()}/${this.studio.strips.length}`;
     }
@@ -333,7 +366,7 @@ class Game {
 
   renderBackground() {
     if (this.studio) {
-      this.studio.render(this.ctx);
+      this.studio.render(this.ctx, this.selectedStripIndex);
       return;
     }
     const ctx = this.ctx;

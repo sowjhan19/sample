@@ -28,7 +28,25 @@ class ThermalStrip {
     };
   }
 
-  render(ctx) {
+  setTempFromY(py) {
+    const bend = this.y - py;
+    const norm = bend / (this.bendMax * 2) + 0.5;
+    this.targetTemp = Math.max(0, Math.min(1, norm));
+    this.temperature = this.targetTemp;
+  }
+
+  hitTest(px, py) {
+    const tip = this.getTip();
+    if (Math.hypot(px - tip.x, py - tip.y) <= 28) return true;
+    return (
+      px >= this.x - 12 &&
+      px <= this.x + this.length + 18 &&
+      py >= this.y - this.bendMax - 18 &&
+      py <= this.y + this.bendMax + 18
+    );
+  }
+
+  render(ctx, selected = false) {
     const bend = (this.temperature - 0.5) * 2 * this.bendMax;
     const tipX = this.x + this.length;
     const tipY = this.y - bend;
@@ -36,6 +54,19 @@ class ThermalStrip {
     const ctrlY = this.y - bend * 0.35;
 
     ctx.save();
+
+    if (selected) {
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.strokeRect(
+        this.x - 16,
+        this.y - this.bendMax - 14,
+        this.length + 42,
+        this.bendMax * 2 + 28
+      );
+      ctx.setLineDash([]);
+    }
 
     // Copper circuit trace leading from anchor
     ctx.strokeStyle = this.closed ? "#e6a23c" : "#8c5c38";
@@ -92,6 +123,15 @@ class ThermalStrip {
     ctx.fill();
     ctx.stroke();
 
+    // Interactive tip handle
+    ctx.fillStyle = selected ? "#ffd166" : "#d9cbb5";
+    ctx.strokeStyle = "#3a2a1d";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, selected ? 7 : 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
     // Label
     ctx.font = "bold 10px Consolas, monospace";
     ctx.fillStyle = "#4d3826";
@@ -117,7 +157,7 @@ class GameZone {
     return Math.hypot(px - this.x, py - this.y) <= this.radius;
   }
 
-  render(ctx) {
+  render(ctx, selectedIndex = 0) {
     const colors = {
       heat: {
         fill: this.active ? "rgba(224, 96, 48, 0.34)" : "rgba(204, 88, 42, 0.16)",
@@ -235,7 +275,7 @@ class ParchmentStudio {
     return this.strips.filter((s) => s.closed).length;
   }
 
-  render(ctx) {
+  render(ctx, selectedIndex = 0) {
     const w = this.width;
     const h = this.height;
     const marginX = 34;
@@ -293,7 +333,7 @@ class ParchmentStudio {
 
     // Render interactive game areas & thermal strip circuits
     this.zones.forEach((z) => z.render(ctx));
-    this.strips.forEach((s) => s.render(ctx));
+    this.strips.forEach((s, i) => s.render(ctx, i === selectedIndex));
   }
 
   _drawRoller(ctx, x, y, w, h) {
