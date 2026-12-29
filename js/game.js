@@ -156,6 +156,13 @@ class Game {
     this.ui.update(this);
   }
 
+  restartLevel() {
+    this.state = "playing";
+    this.loadLevel(this.levelIndex);
+    this.ui.showHUD();
+    this.ui.update(this);
+  }
+
   loadLevel(index) {
     const def = LEVELS[index];
     this.brush.clear();
@@ -370,7 +377,12 @@ class Game {
     if (this.state === "playing") {
       this.timeLeft = Math.max(0, this.timeLeft - dt);
       if (this.timeLeft <= 0) {
-        this.loadLevel(this.levelIndex);
+        this.state = "lose";
+        this.cleanStreak = 0;
+        this.nextLevelTimeBonus = 0;
+        this.sound.playMismatch();
+        this.ui.showLose(this.score);
+        return;
       }
 
       // Sync centralized gameState variable

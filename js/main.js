@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const hud = document.getElementById("hud");
   const startScreen = document.getElementById("start-screen");
   const levelScreen = document.getElementById("level-screen");
+  const loseScreen = document.getElementById("lose-screen");
+  const loseScore = document.getElementById("lose-score");
 
   const scoreEl = document.getElementById("score-value");
   const comboEl = document.getElementById("combo-value");
@@ -24,7 +26,12 @@ document.addEventListener("DOMContentLoaded", () => {
     showHUD() {
       startScreen.classList.add("hidden");
       levelScreen.classList.add("hidden");
+      loseScreen.classList.add("hidden");
       hud.classList.remove("hidden");
+    },
+    showLose(score) {
+      loseScore.textContent = score;
+      loseScreen.classList.remove("hidden");
     },
     showLevelComplete(name, score, stats = null) {
       levelTitle.textContent = name;
@@ -70,5 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("start-btn").addEventListener("click", () => game.start());
   document.getElementById("next-level-btn").addEventListener("click", () => game.nextLevel());
+  document.getElementById("win-restart-btn").addEventListener("click", () => game.restartLevel());
+  document.getElementById("retry-btn").addEventListener("click", () => game.restartLevel());
   metalToggle.addEventListener("click", () => game.toggleMetal());
 });
