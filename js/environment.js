@@ -7,6 +7,8 @@ class ThermalStrip {
     this.length = options.length ?? 140;
     this.temperature = options.temperature ?? 0.5; // 0 (cold) .. 0.5 (neutral) .. 1 (hot)
     this.targetTemp = options.targetTemp ?? 0.5;
+    this.requiredTemp = options.requiredTemp ?? 0.72; // exact target threshold
+    this.tolerance = options.tolerance ?? 0.04; // ±4° precision window
     this.bendMax = options.bendMax ?? 42;
     this.closed = false;
   }
@@ -16,8 +18,8 @@ class ThermalStrip {
     this.temperature += (this.targetTemp - this.temperature) * Math.min(1, dt * 3.5);
     // Natural drift slightly back toward ambient 0.5
     this.targetTemp += (0.5 - this.targetTemp) * Math.min(1, dt * 0.18);
-    // Circuit closes when strip bends strongly upward (hot)
-    this.closed = this.temperature > 0.72;
+    // Precise threshold detection: strip latches only within exact target window
+    this.closed = Math.abs(this.temperature - this.requiredTemp) <= this.tolerance;
   }
 
   getTip() {
@@ -82,15 +84,27 @@ class ThermalStrip {
     ctx.lineTo(this.x, this.y);
     ctx.stroke();
 
-    // Target contact terminal (top/hot contact)
+    // Exact target contact terminal based on requiredTemp
+    const reqBend = (this.requiredTemp - 0.5) * 2 * this.bendMax;
     const contactX = tipX + 6;
-    const contactY = this.y - this.bendMax * 0.72;
+    const contactY = this.y - reqBend;
     ctx.fillStyle = this.closed ? "#ffd166" : "#5c4a38";
-    ctx.strokeStyle = "#3a2a1d";
+    ctx.strokeStyle = this.closed ? "#2e7d32" : "#3a2a1d";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(contactX, contactY, 7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+
+    // Tolerance band around the exact target
+    ctx.strokeStyle = this.closed ? "rgba(46, 125, 50, 0.7)" : "rgba(180, 90, 40, 0.45)";
+    ctx.lineWidth = 2;
+    const tolPx = this.tolerance * 2 * this.bendMax;
+    ctx.beginPath();
+    ctx.moveTo(contactX - 10, contactY - tolPx);
+    ctx.lineTo(contactX + 10, contactY - tolPx);
+    ctx.moveTo(contactX - 10, contactY + tolPx);
+    ctx.lineTo(contactX + 10, contactY + tolPx);
     ctx.stroke();
 
     // Glowing link when circuit is closed
@@ -138,11 +152,15 @@ class ThermalStrip {
     ctx.fill();
     ctx.stroke();
 
-    // Label
+    // Label showing current vs exact required heat threshold
     ctx.font = "bold 10px Consolas, monospace";
-    ctx.fillStyle = "#4d3826";
+    ctx.fillStyle = this.closed ? "#1b5e20" : "#4d3826";
     ctx.textAlign = "center";
-    ctx.fillText(`${Math.round(this.temperature * 100)}°`, this.x + this.length * 0.5, this.y + 28);
+    ctx.fillText(
+      `${Math.round(this.temperature * 100)}° / ${Math.round(this.requiredTemp * 100)}°`,
+      this.x + this.length * 0.5,
+      this.y + 28
+    );
 
     ctx.restore();
   }
@@ -248,14 +266,18 @@ class ParchmentStudio {
         x: width * 0.36,
         y: height * 0.28,
         length: 130,
-        temperature: 0.5
+        temperature: 0.5,
+        requiredTemp: 0.74,
+        tolerance: 0.04
       }),
       new ThermalStrip({
         id: "strip-B",
         x: width * 0.36,
         y: height * 0.72,
         length: 130,
-        temperature: 0.5
+        temperature: 0.5,
+        requiredTemp: 0.34,
+        tolerance: 0.04
       })
     ];
   }
