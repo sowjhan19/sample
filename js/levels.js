@@ -17,7 +17,15 @@ const LEVELS = [
     ]
   },
   {
-    name: "Twin Rivers",
+    name: "Split Lanes & Dual Latches",
+    isTutorial: false,
+    splitLanes: true,
+    spillsEnabled: true,
+    timeLimit: 75,
+    stripTargets: [
+      { requiredTemp: 0.8, tolerance: 0.04 },
+      { requiredTemp: 0.26, tolerance: 0.04 }
+    ],
     seals: [
       { x: 0.2, y: 0.35, metal: "gold" },
       { x: 0.35, y: 0.65, metal: "silver" },

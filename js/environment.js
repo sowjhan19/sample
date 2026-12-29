@@ -359,6 +359,7 @@ class ParchmentStudio {
     this.width = width;
     this.height = height;
     this.isTutorial = Boolean(levelDef?.isTutorial);
+    this.splitLanes = Boolean(levelDef?.splitLanes);
 
     this.zones = [
       new GameZone({
@@ -514,6 +515,26 @@ class ParchmentStudio {
     this._drawRoller(ctx, px + pw - 10, py - 8, 20, ph + 16);
 
     // Render interactive game areas, thermal strip circuits, circuit latches & ink spills
+    if (this.splitLanes) {
+      const midY = h * 0.5;
+      ctx.save();
+      ctx.strokeStyle = "rgba(138, 92, 42, 0.7)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 10]);
+      ctx.beginPath();
+      ctx.moveTo(px + 20, midY);
+      ctx.lineTo(px + pw - 20, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = "bold 11px Consolas, monospace";
+      ctx.fillStyle = "rgba(92, 58, 24, 0.75)";
+      ctx.textAlign = "right";
+      ctx.fillText("LANE A  •  HIGH HEAT TARGET", px + pw - 30, midY - 12);
+      ctx.fillText("LANE B  •  LOW HEAT TARGET", px + pw - 30, midY + 20);
+      ctx.restore();
+    }
+
     this.zones.forEach((z) => z.render(ctx));
     this.strips.forEach((s, i) => s.render(ctx, i === selectedIndex));
     this.latches.forEach((l) => l.render(ctx));
