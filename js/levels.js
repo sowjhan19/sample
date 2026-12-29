@@ -1,7 +1,14 @@
 /* Normalized (0..1) calligraphy seal patterns for responsive screen sizes */
 const LEVELS = [
   {
-    name: "First Brushstroke",
+    name: "Tutorial: Bimetallic Alignment",
+    isTutorial: true,
+    spillsEnabled: false,
+    timeLimit: 90,
+    stripTargets: [
+      { requiredTemp: 0.7, tolerance: 0.06 },
+      { requiredTemp: 0.35, tolerance: 0.06 }
+    ],
     seals: [
       { x: 0.25, y: 0.55, metal: "gold" },
       { x: 0.42, y: 0.42, metal: "gold" },

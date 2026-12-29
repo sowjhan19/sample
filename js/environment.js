@@ -355,9 +355,10 @@ class ParchmentStudio {
     this.layout(width, height);
   }
 
-  layout(width, height) {
+  layout(width, height, levelDef = null) {
     this.width = width;
     this.height = height;
+    this.isTutorial = Boolean(levelDef?.isTutorial);
 
     this.zones = [
       new GameZone({
@@ -386,6 +387,9 @@ class ParchmentStudio {
       })
     ];
 
+    const tA = levelDef?.stripTargets?.[0] || { requiredTemp: 0.74, tolerance: 0.04 };
+    const tB = levelDef?.stripTargets?.[1] || { requiredTemp: 0.34, tolerance: 0.04 };
+
     this.strips = [
       new ThermalStrip({
         id: "strip-A",
@@ -393,8 +397,8 @@ class ParchmentStudio {
         y: height * 0.28,
         length: 130,
         temperature: 0.5,
-        requiredTemp: 0.74,
-        tolerance: 0.04
+        requiredTemp: tA.requiredTemp,
+        tolerance: tA.tolerance
       }),
       new ThermalStrip({
         id: "strip-B",
@@ -402,17 +406,22 @@ class ParchmentStudio {
         y: height * 0.72,
         length: 130,
         temperature: 0.5,
-        requiredTemp: 0.34,
-        tolerance: 0.04
+        requiredTemp: tB.requiredTemp,
+        tolerance: tB.tolerance
       })
     ];
     this.latches = this.strips.map((s) => new CircuitLatch(s));
 
-    this.spills = [
-      new InkSpill({ id: "spill-1", x: width * 0.52, y: height * 0.25, vx: 52, vy: 22, radius: 24 }),
-      new InkSpill({ id: "spill-2", x: width * 0.62, y: height * 0.75, vx: -46, vy: -30, radius: 26 }),
-      new InkSpill({ id: "spill-3", x: width * 0.28, y: height * 0.5, vx: 36, vy: -42, radius: 22 })
-    ];
+    // Disable blotting ink spills in the Level 1 controlled tutorial room
+    if (levelDef && levelDef.spillsEnabled === false) {
+      this.spills = [];
+    } else {
+      this.spills = [
+        new InkSpill({ id: "spill-1", x: width * 0.52, y: height * 0.25, vx: 52, vy: 22, radius: 24 }),
+        new InkSpill({ id: "spill-2", x: width * 0.62, y: height * 0.75, vx: -46, vy: -30, radius: 26 }),
+        new InkSpill({ id: "spill-3", x: width * 0.28, y: height * 0.5, vx: 36, vy: -42, radius: 22 })
+      ];
+    }
   }
 
   update(dt, px, py) {
@@ -503,6 +512,21 @@ class ParchmentStudio {
     this.strips.forEach((s, i) => s.render(ctx, i === selectedIndex));
     this.latches.forEach((l) => l.render(ctx));
     this.spills.forEach((sp) => sp.render(ctx));
+
+    if (this.isTutorial) {
+      ctx.save();
+      ctx.fillStyle = "rgba(58, 42, 29, 0.82)";
+      ctx.fillRect(w * 0.5 - 230, py + 24, 460, 34);
+      ctx.font = "bold 12px Consolas, monospace";
+      ctx.fillStyle = "#f6dc8d";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        "TUTORIAL: Drag strips (or 1/2 + Q/E) to match target ° and latch both circuits",
+        w * 0.5,
+        py + 45
+      );
+      ctx.restore();
+    }
   }
 
   _drawRoller(ctx, x, y, w, h) {

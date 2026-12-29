@@ -161,13 +161,14 @@ class Game {
     this.brush.clear();
     this.particles = [];
     this.popups = [];
-    this.timeLeft = 60 + this.nextLevelTimeBonus;
+    this.timeLeft = (def.timeLimit || 60) + this.nextLevelTimeBonus;
     this.gameState.countdown.duration = this.timeLeft;
     this.nextLevelTimeBonus = 0;
     this.levelErrors = 0;
     this.cleanPass = false;
     this.sceneVars.collisions = 0;
     this.sceneVars.lastHit = "none";
+    if (this.studio) this.studio.layout(this.width, this.height, def);
     this.playerSprite.x = this.width * 0.16;
     this.playerSprite.y = this.height * 0.5;
     this.playerSprite.colliding = false;
