@@ -37,10 +37,14 @@ function createGameState(totalLevels = 1) {
       paused: true
     },
 
-    // Combo system
+    // Combo & consecutive clean-pass performance system
     combo: {
       count: 1,
       maxCombo: 1,
+      streak: 0,
+      bestStreak: 0,
+      cleanPasses: 0,
+      totalPasses: 0,
       timer: 0,
       timeout: 3.5
     },

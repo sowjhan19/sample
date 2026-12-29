@@ -20,6 +20,10 @@ class Game {
     this.timeLeft = 60;
     this.levelErrors = 0;
     this.cleanPass = false;
+    this.cleanStreak = 0;
+    this.bestCleanStreak = 0;
+    this.cleanPasses = 0;
+    this.totalPasses = 0;
 
     // Centralized custom game state variable
     this.gameState = createGameState(LEVELS.length);
@@ -370,6 +374,10 @@ class Game {
 
       gs.combo.count = this.combo;
       gs.combo.maxCombo = Math.max(gs.combo.maxCombo, this.combo);
+      gs.combo.streak = this.cleanStreak;
+      gs.combo.bestStreak = this.bestCleanStreak;
+      gs.combo.cleanPasses = this.cleanPasses;
+      gs.combo.totalPasses = this.totalPasses;
       gs.obstacles.hits = this.sceneVars.collisions;
 
       gs.level.index = this.levelIndex;
@@ -385,20 +393,34 @@ class Game {
         this.levelErrors += 1;
       }
 
-      // Clean Pass Detection: all circuit latches activated at exact thresholds
+      // Clean Pass Detection & Consecutive Combo Streak System
       if (total > 0 && closed === total) {
+        this.totalPasses += 1;
         this.cleanPass = this.levelErrors === 0;
         if (this.cleanPass) {
-          this.score += 500;
+          this.cleanStreak += 1;
+          this.cleanPasses += 1;
+          this.bestCleanStreak = Math.max(this.bestCleanStreak, this.cleanStreak);
+          this.combo = Math.max(this.combo, this.cleanStreak + 1);
+          const streakBonus = 500 * this.cleanStreak;
+          this.score += streakBonus;
           this.popups.push(
-            new FloatingText(this.width * 0.5, this.height * 0.42, "CLEAN PASS! +500", "#ffd166")
+            new FloatingText(
+              this.width * 0.5,
+              this.height * 0.42,
+              `CLEAN PASS x${this.cleanStreak}! +${streakBonus}`,
+              "#ffd166"
+            )
           );
+        } else {
+          this.cleanStreak = 0;
+          this.combo = 1;
         }
         this.state = "level_complete";
-        this.sound.playHit("gold", 5);
+        this.sound.playHit("gold", Math.min(8, this.cleanStreak + 2));
         this.ui.showLevelComplete(
           this.cleanPass
-            ? `CLEAN PASS — ${LEVELS[this.levelIndex].name}`
+            ? `CLEAN PASS x${this.cleanStreak} — ${LEVELS[this.levelIndex].name}`
             : LEVELS[this.levelIndex].name,
           this.score
         );
