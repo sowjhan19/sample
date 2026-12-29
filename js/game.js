@@ -18,6 +18,8 @@ class Game {
     this.score = 0;
     this.combo = 1;
     this.timeLeft = 60;
+    this.levelErrors = 0;
+    this.cleanPass = false;
 
     // Centralized custom game state variable
     this.gameState = createGameState(LEVELS.length);
@@ -155,6 +157,8 @@ class Game {
     this.particles = [];
     this.popups = [];
     this.timeLeft = 60;
+    this.levelErrors = 0;
+    this.cleanPass = false;
     this.sceneVars.collisions = 0;
     this.sceneVars.lastHit = "none";
     this.playerSprite.x = this.width * 0.16;
@@ -257,6 +261,7 @@ class Game {
         } else {
           seal.hitCooldown = 0.45;
           this.combo = 1;
+          this.levelErrors += 1;
           this.sound.playMismatch();
           this.popups.push(new FloatingText(seal.x, seal.y - 18, "WRONG METAL", "#e06c75"));
           this.ui.update(this);
@@ -372,6 +377,32 @@ class Game {
       gs.level.name = LEVELS[this.levelIndex]?.name || "";
       gs.level.status = this.state;
       gs.level.score = this.score;
+      gs.level.errors = this.levelErrors;
+      gs.level.cleanPass = this.cleanPass;
+
+      // Track overheat as an error
+      if (gs.heat.isOverheated) {
+        this.levelErrors += 1;
+      }
+
+      // Clean Pass Detection: all circuit latches activated at exact thresholds
+      if (total > 0 && closed === total) {
+        this.cleanPass = this.levelErrors === 0;
+        if (this.cleanPass) {
+          this.score += 500;
+          this.popups.push(
+            new FloatingText(this.width * 0.5, this.height * 0.42, "CLEAN PASS! +500", "#ffd166")
+          );
+        }
+        this.state = "level_complete";
+        this.sound.playHit("gold", 5);
+        this.ui.showLevelComplete(
+          this.cleanPass
+            ? `CLEAN PASS — ${LEVELS[this.levelIndex].name}`
+            : LEVELS[this.levelIndex].name,
+          this.score
+        );
+      }
 
       this.ui.updateInk(this.brush.ink, this.brush.metal);
       this.ui.updateLiveHUD(this.timeLeft, avgHeat, closed, total);
