@@ -1,0 +1,312 @@
+/* Scroll Parchment Studio environment with bimetallic thermal strips & interactive game areas */
+class ThermalStrip {
+  constructor(options = {}) {
+    this.id = options.id || "strip";
+    this.x = options.x ?? 0;
+    this.y = options.y ?? 0;
+    this.length = options.length ?? 140;
+    this.temperature = options.temperature ?? 0.5; // 0 (cold) .. 0.5 (neutral) .. 1 (hot)
+    this.targetTemp = options.targetTemp ?? 0.5;
+    this.bendMax = options.bendMax ?? 42;
+    this.closed = false;
+  }
+
+  update(dt) {
+    // Smooth thermal response toward target temperature
+    this.temperature += (this.targetTemp - this.temperature) * Math.min(1, dt * 3.5);
+    // Natural drift slightly back toward ambient 0.5
+    this.targetTemp += (0.5 - this.targetTemp) * Math.min(1, dt * 0.18);
+    // Circuit closes when strip bends strongly upward (hot)
+    this.closed = this.temperature > 0.72;
+  }
+
+  getTip() {
+    const bend = (this.temperature - 0.5) * 2 * this.bendMax;
+    return {
+      x: this.x + this.length,
+      y: this.y - bend
+    };
+  }
+
+  render(ctx) {
+    const bend = (this.temperature - 0.5) * 2 * this.bendMax;
+    const tipX = this.x + this.length;
+    const tipY = this.y - bend;
+    const ctrlX = this.x + this.length * 0.5;
+    const ctrlY = this.y - bend * 0.35;
+
+    ctx.save();
+
+    // Copper circuit trace leading from anchor
+    ctx.strokeStyle = this.closed ? "#e6a23c" : "#8c5c38";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(this.x - 36, this.y);
+    ctx.lineTo(this.x, this.y);
+    ctx.stroke();
+
+    // Target contact terminal (top/hot contact)
+    const contactX = tipX + 6;
+    const contactY = this.y - this.bendMax * 0.72;
+    ctx.fillStyle = this.closed ? "#ffd166" : "#5c4a38";
+    ctx.strokeStyle = "#3a2a1d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(contactX, contactY, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing link when circuit is closed
+    if (this.closed) {
+      ctx.strokeStyle = "rgba(255, 209, 102, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(contactX, contactY);
+      ctx.lineTo(contactX + 34, contactY);
+      ctx.stroke();
+    }
+
+    // Bottom layer: Silver / Steel
+    ctx.strokeStyle = "#8f9aa8";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y + 3);
+    ctx.quadraticCurveTo(ctrlX, ctrlY + 3, tipX, tipY + 3);
+    ctx.stroke();
+
+    // Top layer: Gold / Brass (heats up with warm tint)
+    ctx.strokeStyle = this.temperature > 0.65 ? "#f5c242" : "#c79a2b";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y - 3);
+    ctx.quadraticCurveTo(ctrlX, ctrlY - 3, tipX, tipY - 3);
+    ctx.stroke();
+
+    // Anchor brass rivet
+    ctx.fillStyle = "#d4af37";
+    ctx.strokeStyle = "#3a2a1d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Label
+    ctx.font = "bold 10px Consolas, monospace";
+    ctx.fillStyle = "#4d3826";
+    ctx.textAlign = "center";
+    ctx.fillText(`${Math.round(this.temperature * 100)}°`, this.x + this.length * 0.5, this.y + 28);
+
+    ctx.restore();
+  }
+}
+
+class GameZone {
+  constructor(options = {}) {
+    this.id = options.id || "zone";
+    this.label = options.label || "ZONE";
+    this.type = options.type || "heat"; // "heat" | "cool" | "circuit"
+    this.x = options.x ?? 0;
+    this.y = options.y ?? 0;
+    this.radius = options.radius ?? 56;
+    this.active = false;
+  }
+
+  contains(px, py) {
+    return Math.hypot(px - this.x, py - this.y) <= this.radius;
+  }
+
+  render(ctx) {
+    const colors = {
+      heat: {
+        fill: this.active ? "rgba(224, 96, 48, 0.34)" : "rgba(204, 88, 42, 0.16)",
+        stroke: this.active ? "#d94e1f" : "#a34a28",
+        text: "#6e240c"
+      },
+      cool: {
+        fill: this.active ? "rgba(64, 156, 204, 0.34)" : "rgba(64, 144, 186, 0.16)",
+        stroke: this.active ? "#2580b3" : "#4a7c99",
+        text: "#184661"
+      },
+      circuit: {
+        fill: this.active ? "rgba(212, 175, 55, 0.32)" : "rgba(180, 145, 55, 0.15)",
+        stroke: this.active ? "#9e7710" : "#876e2a",
+        text: "#4d3a08"
+      }
+    };
+    const c = colors[this.type] || colors.circuit;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fillStyle = c.fill;
+    ctx.fill();
+    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = this.active ? 2.5 : 1.75;
+    ctx.strokeStyle = c.stroke;
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.font = "bold 11px Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = c.text;
+    ctx.fillText(this.label, this.x, this.y + this.radius + 16);
+    ctx.restore();
+  }
+}
+
+class ParchmentStudio {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+    this.strips = [];
+    this.zones = [];
+    this.layout(width, height);
+  }
+
+  layout(width, height) {
+    this.width = width;
+    this.height = height;
+
+    this.zones = [
+      new GameZone({
+        id: "forge",
+        label: "HEAT FORGE",
+        type: "heat",
+        x: width * 0.18,
+        y: height * 0.32,
+        radius: 54
+      }),
+      new GameZone({
+        id: "basin",
+        label: "COOL BASIN",
+        type: "cool",
+        x: width * 0.18,
+        y: height * 0.68,
+        radius: 54
+      }),
+      new GameZone({
+        id: "altar",
+        label: "CIRCUIT SEAL",
+        type: "circuit",
+        x: width * 0.82,
+        y: height * 0.5,
+        radius: 62
+      })
+    ];
+
+    this.strips = [
+      new ThermalStrip({
+        id: "strip-A",
+        x: width * 0.36,
+        y: height * 0.28,
+        length: 130,
+        temperature: 0.5
+      }),
+      new ThermalStrip({
+        id: "strip-B",
+        x: width * 0.36,
+        y: height * 0.72,
+        length: 130,
+        temperature: 0.5
+      })
+    ];
+  }
+
+  update(dt, px, py) {
+    let heating = false;
+    let cooling = false;
+
+    for (const z of this.zones) {
+      z.active = z.contains(px, py);
+      if (z.active && z.type === "heat") heating = true;
+      if (z.active && z.type === "cool") cooling = true;
+    }
+
+    for (const strip of this.strips) {
+      if (heating) strip.targetTemp = Math.min(1, strip.targetTemp + dt * 1.1);
+      if (cooling) strip.targetTemp = Math.max(0, strip.targetTemp - dt * 1.1);
+      strip.update(dt);
+    }
+  }
+
+  getClosedCount() {
+    return this.strips.filter((s) => s.closed).length;
+  }
+
+  render(ctx) {
+    const w = this.width;
+    const h = this.height;
+    const marginX = 34;
+    const marginY = 26;
+
+    // Dark walnut studio desk background
+    ctx.fillStyle = "#2b1d14";
+    ctx.fillRect(0, 0, w, h);
+
+    // Parchment scroll sheet
+    const px = marginX;
+    const py = marginY;
+    const pw = w - marginX * 2;
+    const ph = h - marginY * 2;
+
+    const paperGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+    paperGrad.addColorStop(0, "#f5ead2");
+    paperGrad.addColorStop(0.75, "#e6d2ad");
+    paperGrad.addColorStop(1, "#cbb084");
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = paperGrad;
+    ctx.fillRect(px, py, pw, ph);
+    ctx.restore();
+
+    // Inner ornamental scroll border
+    ctx.save();
+    ctx.strokeStyle = "rgba(115, 78, 42, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 14, py + 14, pw - 28, ph - 28);
+
+    // Subtle drafting lines on parchment
+    ctx.strokeStyle = "rgba(120, 86, 48, 0.1)";
+    ctx.lineWidth = 1;
+    const step = 48;
+    for (let x = px + step; x < px + pw; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, py);
+      ctx.lineTo(x, py + ph);
+      ctx.stroke();
+    }
+    for (let y = py + step; y < py + ph; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(px, y);
+      ctx.lineTo(px + pw, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Left & right wooden scroll rollers with brass end caps
+    this._drawRoller(ctx, px - 10, py - 8, 20, ph + 16);
+    this._drawRoller(ctx, px + pw - 10, py - 8, 20, ph + 16);
+
+    // Render interactive game areas & thermal strip circuits
+    this.zones.forEach((z) => z.render(ctx));
+    this.strips.forEach((s) => s.render(ctx));
+  }
+
+  _drawRoller(ctx, x, y, w, h) {
+    const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+    grad.addColorStop(0, "#3b2516");
+    grad.addColorStop(0.5, "#6e472b");
+    grad.addColorStop(1, "#2a190e");
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, w, h);
+
+    // Brass caps
+    ctx.fillStyle = "#c9a23a";
+    ctx.fillRect(x - 2, y - 4, w + 4, 14);
+    ctx.fillRect(x - 2, y + h - 10, w + 4, 14);
+  }
+}

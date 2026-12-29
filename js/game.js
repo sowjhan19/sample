@@ -11,6 +11,7 @@ class Game {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.studio = new ParchmentStudio(this.width, this.height);
 
     this.state = "start"; // start | playing | level_complete
     this.levelIndex = 0;
@@ -100,6 +101,7 @@ class Game {
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.studio) this.studio.layout(this.width, this.height);
 
     if (this.seals.length > 0 && LEVELS[this.levelIndex]) {
       const def = LEVELS[this.levelIndex];
@@ -222,6 +224,10 @@ class Game {
   update(dt) {
     this.sceneVars.fps = Math.round(1 / Math.max(0.001, dt));
     this.brush.update(dt, this.input.isDrawing);
+    if (this.studio) {
+      this.studio.update(dt, this.playerSprite.x, this.playerSprite.y);
+      this.sceneVars.circuitsClosed = `${this.studio.getClosedCount()}/${this.studio.strips.length}`;
+    }
 
     // Keyboard movement for the player nib sprite
     if (this.state === "playing") {
@@ -271,6 +277,10 @@ class Game {
   }
 
   renderBackground() {
+    if (this.studio) {
+      this.studio.render(this.ctx);
+      return;
+    }
     const ctx = this.ctx;
     const grad = ctx.createRadialGradient(
       this.width * 0.5,
