@@ -427,6 +427,25 @@ class Game {
         this.levelErrors += 1;
       }
 
+      // Level 1 Progression: introduce cycling blotting ink spills after first latch is activated
+      if (
+        this.levelIndex === 0 &&
+        this.studio &&
+        this.studio.spills.length === 0 &&
+        closed >= 1 &&
+        closed < total
+      ) {
+        this.studio.spawnSpills();
+        this.popups.push(
+          new FloatingText(
+            this.width * 0.5,
+            this.height * 0.2,
+            "INK SPILLS ACTIVE! DODGE!",
+            "#f59e0b"
+          )
+        );
+      }
+
       // Clean Pass Detection & Consecutive Combo Streak System
       if (total > 0 && closed === total) {
         this.totalPasses += 1;

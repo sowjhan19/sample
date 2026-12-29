@@ -412,16 +412,22 @@ class ParchmentStudio {
     ];
     this.latches = this.strips.map((s) => new CircuitLatch(s));
 
-    // Disable blotting ink spills in the Level 1 controlled tutorial room
+    // Disable blotting ink spills initially in the Level 1 controlled tutorial room
     if (levelDef && levelDef.spillsEnabled === false) {
       this.spills = [];
     } else {
-      this.spills = [
-        new InkSpill({ id: "spill-1", x: width * 0.52, y: height * 0.25, vx: 52, vy: 22, radius: 24 }),
-        new InkSpill({ id: "spill-2", x: width * 0.62, y: height * 0.75, vx: -46, vy: -30, radius: 26 }),
-        new InkSpill({ id: "spill-3", x: width * 0.28, y: height * 0.5, vx: 36, vy: -42, radius: 22 })
-      ];
+      this.spawnSpills();
     }
+  }
+
+  spawnSpills() {
+    const w = this.width;
+    const h = this.height;
+    this.spills = [
+      new InkSpill({ id: "spill-1", x: w * 0.52, y: h * 0.25, vx: 52, vy: 22, radius: 24 }),
+      new InkSpill({ id: "spill-2", x: w * 0.62, y: h * 0.75, vx: -46, vy: -30, radius: 26 }),
+      new InkSpill({ id: "spill-3", x: w * 0.28, y: h * 0.5, vx: 36, vy: -42, radius: 22 })
+    ];
   }
 
   update(dt, px, py) {
